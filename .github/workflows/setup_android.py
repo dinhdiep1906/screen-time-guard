@@ -221,7 +221,7 @@ view = null
 }"""
 open(f"{pkg}/LockOverlayService.kt", "w").write(svc_kt)
 g = "android/app/build.gradle.kts"
-if os.path.exists(g):
+    if os.path.exists(g):
 txt = open(g).read().replace("minSdk = flutter.minSdkVersion", "minSdk = 23")
 txt += '\nandroid {\n    lint {\n        checkReleaseBuilds = false\n        abortOnError = false\n    }\n    buildTypes {\n        getByName("release") {\n            isMinifyEnabled = false\n            isShrinkResources = false\n        }\n    }\n}\n'
 open(g, "w").write(txt)
