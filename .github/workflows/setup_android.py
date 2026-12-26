@@ -229,7 +229,7 @@ pinInput = ""
 val root = object : LinearLayout(this) {
 override fun dispatchKeyEvent(e: KeyEvent): Boolean = true
 }.apply {
-orientation = VERTICAL
+orientation = LinearLayout.VERTICAL
 gravity = Gravity.CENTER
 setBackgroundColor(Color.parseColor("#F2121212"))
 setPadding(40, 60, 40, 60)
