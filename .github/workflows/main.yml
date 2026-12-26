@@ -1,0 +1,420 @@
+name: Build ScreenTime Guard APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Lấy mã nguồn dự án
+        uses: actions/checkout@v4
+
+      - name: Cài đặt Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Cài đặt Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+
+      - name: Khởi tạo dự án & Nạp dịch vụ khóa màn hình Android
+        run: |
+          cp -r lib lib_backup
+          python3 -c '
+          open("pubspec.yaml", "w").write("""name: screen_time_guard
+          description: Ung dung quan ly thoi gian xem dien thoai
+          publish_to: none
+          version: 1.0.0+1
+          environment:
+            sdk: ">=3.2.0 <4.0.0"
+          dependencies:
+            flutter:
+              sdk: flutter
+          flutter:
+            uses-material-design: true
+          """)
+          '
+          flutter create --org com.example --project-name screen_time_guard .
+          rm -rf lib
+          mv lib_backup lib
+          python3 -c '
+          import os
+
+          manifest = """<manifest xmlns:android="http://android.com">
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+              <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+              <application
+                  android:label="Quản Lý Thời Gian"
+                  android:name="${applicationName}"
+                  android:icon="@mipmap/ic_launcher">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:launchMode="singleTop"
+                      android:theme="@style/LaunchTheme"
+                      android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+                      android:hardwareAccelerated="true"
+                      android:windowSoftInputMode="adjustResize">
+                      <meta-data
+                          android:name="io.flutter.embedding.android.NormalTheme"
+                          android:resource="@style/NormalTheme" />
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN"/>
+                          <category android:name="android.intent.category.LAUNCHER"/>
+                      </intent-filter>
+                  </activity>
+                  <service
+                      android:name=".LockOverlayService"
+                      android:enabled="true"
+                      android:exported="false"
+                      android:foregroundServiceType="specialUse">
+                      <property
+                          android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                          android:value="Screen time lock overlay protection" />
+                  </service>
+                  <meta-data
+                      android:name="flutterEmbedding"
+                      android:value="2" />
+              </application>
+          </manifest>
+          """
+          open("android/app/src/main/AndroidManifest.xml", "w").write(manifest)
+
+          pkg = "android/app/src/main/kotlin/com/example/screen_time_guard"
+          os.makedirs(pkg, exist_ok=True)
+
+          main_kt = """package com.example.screen_time_guard
+
+          import android.content.Context
+          import android.content.Intent
+          import android.net.Uri
+          import android.os.Build
+          import android.provider.Settings
+          import io.flutter.embedding.android.FlutterActivity
+          import io.flutter.embedding.engine.FlutterEngine
+          import io.flutter.plugin.common.MethodChannel
+
+          class MainActivity : FlutterActivity() {
+              private val CHANNEL = "com.example.screen_time_guard/control"
+
+              override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+                  super.configureFlutterEngine(flutterEngine)
+                  MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->
+                      val prefs = getSharedPreferences("guard_prefs", Context.MODE_PRIVATE)
+                      when (call.method) {
+                          "checkOverlayPermission" -> result.success(Settings.canDrawOverlays(this))
+                          "requestOverlayPermission" -> {
+                              startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+                              result.success(true)
+                          }
+                          "requestBatteryOptimization" -> {
+                              try {
+                                  startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
+                              } catch (_: Exception) {
+                                  startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                              }
+                              result.success(true)
+                          }
+                          "startGuard" -> {
+                              val pin = call.argument<String>("pin") ?: "1234"
+                              val token = call.argument<String>("botToken") ?: ""
+                              val minutes = call.argument<Int>("minutes") ?: 30
+                              prefs.edit()
+                                  .putString("pin", pin)
+                                  .putString("botToken", token)
+                                  .putInt("remainingSeconds", minutes * 60)
+                                  .putBoolean("isRunning", true)
+                                  .putBoolean("isLocked", false)
+                                  .apply()
+                              val svc = Intent(this, LockOverlayService::class.java)
+                              if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(svc) else startService(svc)
+                              result.success(true)
+                          }
+                          "stopGuard" -> {
+                              prefs.edit().putBoolean("isRunning", false).putBoolean("isLocked", false).apply()
+                              stopService(Intent(this, LockOverlayService::class.java))
+                              result.success(true)
+                          }
+                          "getStatus" -> {
+                              result.success(mapOf(
+                                  "isRunning" to prefs.getBoolean("isRunning", false),
+                                  "isLocked" to prefs.getBoolean("isLocked", false),
+                                  "remainingSeconds" to prefs.getInt("remainingSeconds", 0),
+                                  "pin" to (prefs.getString("pin", "1234") ?: "1234"),
+                                  "botToken" to (prefs.getString("botToken", "") ?: "")
+                              ))
+                          }
+                          else -> result.notImplemented()
+                      }
+                  }
+              }
+          }
+          """
+          open(f"{pkg}/MainActivity.kt", "w").write(main_kt)
+
+          svc_kt = """package com.example.screen_time_guard
+
+          import android.app.NotificationChannel
+          import android.app.NotificationManager
+          import android.app.Service
+          import android.content.Context
+          import android.content.Intent
+          import android.graphics.Color
+          import android.graphics.PixelFormat
+          import android.graphics.Typeface
+          import android.os.Build
+          import android.os.Handler
+          import android.os.IBinder
+          import android.os.Looper
+          import android.os.PowerManager
+          import android.provider.Settings
+          import android.view.Gravity
+          import android.view.KeyEvent
+          import android.view.View
+          import android.view.WindowManager
+          import android.widget.Button
+          import android.widget.GridLayout
+          import android.widget.LinearLayout
+          import android.widget.TextView
+          import androidx.core.app.NotificationCompat
+          import org.json.JSONObject
+          import java.net.HttpURLConnection
+          import java.net.URL
+          import java.net.URLEncoder
+
+          class LockOverlayService : Service() {
+              private val handler = Handler(Looper.getMainLooper())
+              private var windowManager: WindowManager? = null
+              private var overlayView: View? = null
+              @Volatile private var serviceActive = false
+              private var enteredPin = ""
+              private var addMinutes = 30
+              private var pinDisplay: TextView? = null
+              private var errorDisplay: TextView? = null
+
+              private val tickRunnable = object : Runnable {
+                  override fun run() {
+                      if (!serviceActive) return
+                      val prefs = getSharedPreferences("guard_prefs", Context.MODE_PRIVATE)
+                      if (!prefs.getBoolean("isRunning", false)) {
+                          hideOverlay()
+                          stopSelf()
+                          return
+                      }
+                      val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+var isLocked = prefs.getBoolean("isLocked", false)
+var remaining = prefs.getInt("remainingSeconds", 0)
+if (!isLocked && pm.isInteractive) {
+remaining -= 1
+if (remaining <= 0) {
+remaining = 0
+isLocked = true
+prefs.edit().putBoolean("isLocked", true).putInt("remainingSeconds", 0).apply()
+} else {
+prefs.edit().putInt("remainingSeconds", remaining).apply()
+}
+}
+if (isLocked) showOverlay() else hideOverlay()
+handler.postDelayed(this, 1000)
+}
+}
+override fun onCreate() {
+super.onCreate()
+serviceActive = true
+windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
+startForegroundNotif()
+handler.post(tickRunnable)
+startTelegramPolling()
+}
+override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
+override fun onDestroy() {
+serviceActive = false
+handler.removeCallbacks(tickRunnable)
+hideOverlay()
+super.onDestroy()
+}
+override fun onBind(intent: Intent?): IBinder? = null
+private fun startForegroundNotif() {
+val channelId = "screen_time_guard_channel"
+if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+val ch = NotificationChannel(channelId, "Quản lý thời gian", NotificationManager.IMPORTANCE_LOW)
+getSystemService(NotificationManager::class.java).createNotificationChannel(ch)
+}
+val notif = NotificationCompat.Builder(this, channelId)
+.setContentTitle("Đang bảo vệ thời gian sử dụng")
+.setContentText("Ứng dụng đang đếm thời gian xem điện thoại")
+.setSmallIcon(android.R.drawable.ic_lock_idle_lock)
+.setOngoing(true)
+.build()
+startForeground(1001, notif)
+}
+private fun showOverlay() {
+if (overlayView != null || !Settings.canDrawOverlays(this)) return
+enteredPin = ""
+val root = object : LinearLayout(this) {
+override fun dispatchKeyEvent(event: KeyEvent): Boolean = true
+}.apply {
+orientation = LinearLayout.VERTICAL
+gravity = Gravity.CENTER
+setBackgroundColor(Color.parseColor("#F0121212"))
+setPadding(48, 64, 48, 64)
+}
+val title = TextView(this).apply {
+text = "HẾT THỜI GIAN XEM ĐIỆN THOẠI"
+setTextColor(Color.parseColor("#FF5252"))
+textSize = 22f
+typeface = Typeface.DEFAULT_BOLD
+gravity = Gravity.CENTER
+}
+val sub = TextView(this).apply {
+text = "Nhập mã PIN quản trị hoặc mở từ xa qua Telegram"
+setTextColor(Color.LTGRAY)
+textSize = 14f
+gravity = Gravity.CENTER
+setPadding(0, 12, 0, 24)
+}
+val durationBtn = Button(this).apply {
+text = "Cấp thêm: $addMinutes phút (Bấm để đổi)"
+setOnClickListener {
+addMinutes = when (addMinutes) { 15 -> 30; 30 -> 60; else -> 15 }
+text = "Cấp thêm: $addMinutes phút (Bấm để đổi)"
+}
+}
+pinDisplay = TextView(this).apply {
+text = "• • • •"
+setTextColor(Color.WHITE)
+textSize = 28f
+typeface = Typeface.DEFAULT_BOLD
+gravity = Gravity.CENTER
+setPadding(0, 20, 0, 8)
+}
+errorDisplay = TextView(this).apply {
+text = ""
+setTextColor(Color.parseColor("#FF8A80"))
+textSize = 14f
+gravity = Gravity.CENTER
+setPadding(0, 0, 0, 16)
+}
+val grid = GridLayout(this).apply { columnCount = 3; rowCount = 4 }
+val keys = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "Xóa", "0", "Mở")
+for (k in keys) {
+val btn = Button(this).apply { text = k; textSize = 18f; setOnClickListener { handleKey(k) } }
+grid.addView(btn, GridLayout.LayoutParams().apply { width = 210; height = 140; setMargins(10, 10, 10, 10) })
+}
+root.addView(title); root.addView(sub); root.addView(durationBtn)
+root.addView(pinDisplay); root.addView(errorDisplay); root.addView(grid)
+val lp = WindowManager.LayoutParams(
+WindowManager.LayoutParams.MATCH_PARENT,
+WindowManager.LayoutParams.MATCH_PARENT,
+if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else WindowManager.LayoutParams.TYPE_PHONE,
+WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON,
+PixelFormat.OPAQUE
+)
+overlayView = root
+windowManager?.addView(root, lp)
+}
+private fun handleKey(k: String) {
+val prefs = getSharedPreferences("guard_prefs", Context.MODE_PRIVATE)
+val realPin = prefs.getString("pin", "1234") ?: "1234"
+errorDisplay?.text = ""
+when (k) {
+"Xóa" -> { enteredPin = ""; pinDisplay?.text = "• • • •" }
+"Mở" -> {
+if (enteredPin == realPin) {
+prefs.edit().putBoolean("isLocked", false).putInt("remainingSeconds", addMinutes * 60).apply()
+hideOverlay()
+} else {
+enteredPin = ""; pinDisplay?.text = "• • • •"; errorDisplay?.text = "Sai mã PIN!"
+}
+}
+else -> if (enteredPin.length < 8) { enteredPin += k; pinDisplay?.text = "*".repeat(enteredPin.length) }
+}
+}
+private fun hideOverlay() {
+val v = overlayView ?: return
+try { windowManager?.removeView(v) } catch (_: Exception) {}
+overlayView = null
+}
+private fun startTelegramPolling() {
+Thread {
+while (serviceActive) {
+try {
+val prefs = getSharedPreferences("guard_prefs", Context.MODE_PRIVATE)
+val token = prefs.getString("botToken", "") ?: ""
+if (token.isNotBlank()) {
+val lastId = prefs.getLong("lastUpdateId", 0L)
+val urlStr = "telegram.org" + token + "/getUpdates?offset=" + (lastId + 1) + "&timeout=1"
+val conn = URL(urlStr).openConnection() as HttpURLConnection
+conn.connectTimeout = 5000; conn.readTimeout = 5000
+val json = JSONObject(conn.inputStream.bufferedReader().readText())
+if (json.optBoolean("ok", false)) {
+val arr = json.getJSONArray("result")
+for (i in 0 until arr.length()) {
+val upd = arr.getJSONObject(i)
+prefs.edit().putLong("lastUpdateId", upd.getLong("update_id")).apply()
+val msg = upd.optJSONObject("message") ?: continue
+val chatId = msg.getJSONObject("chat").getLong("id")
+val text = msg.optString("text", "").trim()
+processTelegramCommand(token, chatId, text)
+}
+}
+}
+} catch (: Exception) {}
+try { Thread.sleep(3500) } catch (: InterruptedException) { break }
+}
+}.start()
+}
+private fun processTelegramCommand(token: String, chatId: Long, text: String) {
+val prefs = getSharedPreferences("guard_prefs", Context.MODE_PRIVATE)
+when {
+text.startsWith("/unlock") -> {
+val parts = text.split(" ")
+val mins = if (parts.size > 1) (parts[1].toIntOrNull() ?: 30) else 30
+prefs.edit().putBoolean("isRunning", true).putBoolean("isLocked", false).putInt("remainingSeconds", mins * 60).apply()
+handler.post { hideOverlay() }
+sendReply(token, chatId, "Da mo khoa va cap them $mins phut!")
+}
+text.startsWith("/lock") -> {
+prefs.edit().putBoolean("isRunning", true).putBoolean("isLocked", true).putInt("remainingSeconds", 0).apply()
+handler.post { showOverlay() }
+sendReply(token, chatId, "Da khoa man hinh ngay lap tuc!")
+}
+text.startsWith("/status") -> {
+val st = if (prefs.getBoolean("isLocked", false)) "DANG KHOA" else "DANG MO"
+val rem = prefs.getInt("remainingSeconds", 0)
+sendReply(token, chatId, "Trang thai: $st - Con lai: ${rem / 60} phut ${rem % 60} giay")
+}
+else -> sendReply(token, chatId, "Lenh: /unlock 30 | /lock | /status")
+}
+}
+private fun sendReply(token: String, chatId: Long, reply: String) {
+try {
+val u = "telegram.org" + token + "/sendMessage?chat_id=" + chatId + "&text=" + URLEncoder.encode(reply, "UTF-8")
+(URL(u).openConnection() as HttpURLConnection).inputStream.close()
+} catch (_: Exception) {}
+}
+}
+"""
+open(f"{pkg}/LockOverlayService.kt", "w").write(svc_kt)
+g = "android/app/build.gradle.kts"
+if os.path.exists(g):
+txt = open(g).read().replace("minSdk = flutter.minSdkVersion", "minSdk = 23")
+txt += "\nandroid {\n    lint {\n        checkReleaseBuilds = false\n        abortOnError = false\n    }\n    buildTypes {\n        getByName("release") {\n            isMinifyEnabled = false\n            isShrinkResources = false\n        }\n    }\n}\n"
+open(g, "w").write(txt)
+'
+flutter pub get
+- name: Đóng gói file APK
+run: flutter build apk --release
+- name: Xuất file APK để tải về
+uses: actions/upload-artifact@v4
+with:
+name: app-quan-ly-thoi-gian
+path: build/app/outputs/flutter-apk/app-release.apk
