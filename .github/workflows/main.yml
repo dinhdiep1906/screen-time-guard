@@ -21,7 +21,7 @@ jobs:
           printf 'name: screen_time_guard\nversion: 1.0.0+1\nenvironment:\n  sdk: ">=3.2.0 <4.0.0"\ndependencies:\n  flutter:\n    sdk: flutter\nflutter:\n  uses-material-design: true\n' > pubspec.yaml
           flutter create --org com.example --project-name screen_time_guard .
           rm -rf lib && mv lib_backup lib
-          python3 setup_android.py
+          python3 .github/workflows/setup_android.py
           flutter pub get
           flutter build apk --release
       - uses: actions/upload-artifact@v4
