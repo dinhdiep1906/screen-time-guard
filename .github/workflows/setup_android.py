@@ -1,6 +1,227 @@
-import base64
+import os
 
-b64 = (
-"aW1wb3J0IG9zCgptYW5pZmVzdCA9ICIiIjxtYW5pZmVzdCB4bWxuczphbmRyb2lkPSJodHRwOi8vc2NoZW1hcy5hbmRyb2lkLmNvbS9hcGsvcmVzL2FuZHJvaWQiPgogICAgPHVzZXMtcGVybWlzc2lvbiBhbmRyb2lkOm5hbWU9ImFuZHJvaWQucGVybWlzc2lvbi5JTlRFUk5FVCIgLz4KICAgIDx1c2VzLXBlcm1pc3Npb24gYW5kcm9pZDpuYW1lPSJhbmRyb2lkLnBlcm1pc3Npb24uU1lTVEVNX0FMRVJUX1dJTkRPVyIgLz4KICAgIDx1c2VzLXBlcm1pc3Npb24gYW5kcm9pZDpuYW1lPSJhbmRyb2lkLnBlcm1pc3Npb24uRk9SRUdST1VORF9TRVJWSUNFIiAvPgogICAgPHVzZXMtcGVybWlzc2lvbiBhbmRyb2lkOm5hbWU9ImFuZHJvaWQucGVybWlzc2lvbi5GT1JFR1JPVU5EX1NFUlZJQ0VfU1BFQ0lBTF9VU0UiICLz4KICAgIDx1c2VzLXBlcm1pc3Npb24gYW5kcm9pZDpuYW1lPSJhbmRyb2lkLnBlcm1pc3Npb24uUE9TVF9OT1RJRklDQVRJT05TIiAvPgogICAgPHVzZXMtcGVybWlzc2lvbiBhbmRyb2lkOm5hbWU9ImFuZHJvaWQucGVybWlzc2lvbi5SRVFVRVNUX0lHTk9SRV9CQVRURVJZX09QVElNSVpBVElPTlMiICLz4KICAgIDxhcHBsaWNhdGlvbiBhbmRyb2lkOmxhYmVsPSJRdWFuIEx5IFRob2kgR2lhbiIgYW5kcm9pZDpuYW1lPSIke2FwcGxpY2F0aW9uTmFtZX0iIGFuZHJvaWQ6aWNvbj0iQG1pcG1hcC9pY19sYXVuY2hlciI+CiAgICAgICAgPGFjdGl2aXR5IGFuZHJvaWQ6bmFtZT0iLk1haW5BY3Rpdml0eSIgYW5kcm9pZDpleHBvcnRlZD0idHJ1ZSIgYW5kcm9pZDpsYXVuY2hNb2RlPSJzaW5nbGVUb3AiIGFuZHJvaWQ6dGhlbWU9IkBzdHlsZS9MYXVuY2hUaGVtZSIgYW5kcm9pZDpjb25maWdDaGFuZ2VzPSJvcmllbnRhdGlvbnxrZXlib2FyZEhpZGRlbnxrZXlib2FyZHxzY3JlZW5TaXplfHNtYWxsZXN0U2NyZWVuU2l6ZXxsb2NhbGV8bGF5b3V0RGlyZWN0aW9ufGZvbnRTY2FsZXxzY3JlZW5MYXlvdXR8ZGVuc2l0eXx1aU1vZGUiIGFuZHJvaWQ6aGFyZHdhcmVBY2NlbGVyYXRlZD0idHJ1ZSIgYW5kcm9pZDp3aW5kb3dTb2Z0SW5wdXRNb2RlPSJhZGp1c3RSZXNpemUiPgogICAgICAgICAgICA8bWV0YS1kYXRhIGFuZHJvaWQ6bmFtZT0iaW8uZmx1dHRlci5lbWJlZGRpbmcuYW5kcm9pZC5Ob3JtYWxUaGVtZSIgYW5kcm9pZDpyZXNvdXJjZT0iQHN0eWxlL05vcm1hbFRoZW1lIiAvPgogICAgICAgICAgICA8aW50ZW50LWZpbHRlcj4KICAgICAgICAgICAgICAgIDxhY3Rpb24gYW5kcm9pZDpuYW1lPSJhbmRyb2lkLmludGVudC5hY3Rpb24uTUFJTiIvPgogICAgICAgICAgICAgICAgPGNhdGVnb3J5IGFuZHJvaWQ6bmFtZT0iYW5kcm9pZC5pbnRlbnQuY2F0ZWdvcnkuTEFVTkNIRVIiLz4KICAgICAgICAgICAgPC9pbnRlbnQtZmlsdGVyPgogICAgICAgIDwvYWN0aXZpdHk+CiAgICAgICAgPHNlcnZpY2UgYW5kcm9pZDpuYW1lPSIuTG9ja092ZXJsYXlTZXJ2aWNlIiBhbmRyb2lkOmVuYWJsZWQ9InRydWUiIGFuZHJvaWQ6ZXhwb3J0ZWQ9ImZhbHNlIiBhbmRyb2lkOmZvcmVncm91bmRTZXJ2aWNlVHlwZT0ic3BlY2lhbFVzZSI+CiAgICAgICAgICAgIDxwcm9wZXJ0eSBhbmRyb2lkOm5hbWU9ImFuZHJvaWQuYXBwLlBST1BFUlRZX1NQRUNJQUxfVVNFX0ZHU19TVUJUWVBFIiBhbmRyb2lkOnZhbHVlPSJTY3JlZW4gdGltZSBsb2NrIiAvPgogICAgICAgIDwvc2VydmljZT4KICAgICAgICA8bWV0YS1kYXRhIGFuZHJvaWQ6bmFtZT0iZmx1dHRlckVtYmVkZGluZyIgYW5kcm9pZDp2YWx1ZT0iMiIgLz4KICAgIDwvYXBwbGljYXRpb24+CjwvbWFuaWZlc3Q+IiIiCm9wZW4oImFuZHJvaWQvYXBwL3NyYy9tYWluL0FuZHJvaWRNYW5pZmVzdC54bWwiLCAidyIpLndyaXRlKG1hbmlmZXN0KQoKcGtnID0gImFuZHJvaWQvYXBwL3NyYy9tYWluL2tvdGxpbi9jb20vZXhhbXBsZS9zY3JlZW5fdGltZV9ndWFyZCIKb3MubWFrZWRpcnMocGtnLCBleGlzdF9vaz1UcnVlKQoKbWFpbl9rdCA9ICIiInBhY2thZ2UgY29tLmV4YW1wbGUuc2NyZWVuX3RpbWVfZ3VhcmQKaW1wb3J0IGFuZHJvaWQuY29udGVudC4qCmltcG9ydCBhbmRyb2lkLm5ldC5VcmkKaW1wb3J0IGFuZHJvaWQub3MuQnVpbGQKaW1wb3J0IGFuZHJvaWQucHJvdmlkZXIuU2V0dGluZ3MKaW1wb3J0IGlvLmZsdXR0ZXIuZW1iZWRkaW5nLmFuZHJvaWQuRmx1dHRlckFjdGl2aXR5CmltcG9ydCBpby5mbHV0dGVyLmVtYmVkZGluZy5lbmdpbmUuRmx1dHRlckVuZ2luZQppbXBvcnQgaW8uZmx1dHRlci5wbHVnaW4uY29tbW9uLk1ldGhvZENoYW5uZWwKCmNsYXNzIE1haW5BY3Rpdml0eSA6IEZsdXR0ZXJBY3Rpdml0eSgpIHsKICAgIG92ZXJyaWRlIGZ1biBjb25maWd1cmVGbHV0dGVyRW5naW5lKGZsdXR0ZXJFbmdpbmU6IEZsdXR0ZXJFbmdpbmUpIHsKICAgICAgICBzdXBlci5jb25maWd1cmVGbHV0dGVyRW5naW5lKGZsdXR0ZXJFbmdpbmUpCiAgICAgICAgTWV0aG9kQ2hhbm5lbChmbHV0dGVyRW5naW5lLmRhcnRFeGVjdXRvci5iaW5hcnlNZXNzZW5nZXIsICJjb20uZXhhbXBsZS5zY3JlZW5fdGltZV9ndWFyZC9jb250cm9sIikuc2V0TWV0aG9kQ2FsbEhhbmRsZXIgeyBjYWxsLCByZXN1bHQgLT4KICAgICAgICAgICAgdmFsIHByZWZzID0gZ2V0U2hhcmVkUHJlZmVyZW5jZXMoImd1YXJkX3ByZWZzIiwgQ29udGV4dC5NT0RFX1BSSVZBVEUpCiAgICAgICAgICAgIHdoZW4gKGNhbGwubWV0aG9kKSB7CiAgICAgICAgICAgICAgICAiY2hlY2tPdmVybGF5UGVybWlzc2lvbiIgLT4gcmVzdWx0LnN1Y2Nlc3MoU2V0dGluZ3MuY2FuRHJhd092ZXJsYXlzKHRoaXMpKQogICAgICAgICAgICAgICAgInJlcXVlc3RPdmVybGF5UGVybWlzc2lvbiIgLT4gewogICAgICAgICAgICAgICAgICAgIHN0YXJ0QWN0aXZpdHkoSW50ZW50KFNldHRpbmdzLkFDVElPTl9NQU5BR0VfT1ZFUkxBWV9QRVJNSVNTSU9OLCBVcmkucGFyc2UoInBhY2thZ2U6JHBhY2thZ2VOYW1lIikpKQogICAgICAgICAgICAgICAgICAgIHJlc3VsdC5zdWNjZXNzKHRydWUpCiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAicmVxdWVzdEJhdHRlcnlPcHRpbWl6YXRpb24iIC0+IHsKICAgICAgICAgICAgICAgICAgICB0cnkgeyBzdGFydEFjdGl2aXR5KEludGVudChTZXR0aW5ncy5BQ1RJT05fUkVRVUVTVF9JR05PUkVfQkFUVEVSWV9PUFRJTUlaQVRJT05TLCBVcmkucGFyc2UoInBhY2thZ2U6JHBhY2thZ2VOYW1lIikpKSB9CiAgICAgICAgICAgICAgICAgICAgY2F0Y2ggKF86IEV4Y2VwdGlvbikgeyBzdGFydEFjdGl2aXR5KEludGVudChTZXR0aW5ncy5BQ1RJT05fSUdOT1JFX0JBVFRFUllfT1BUSU1JWkFUSU9OX1NFVFRJTkdTKSkgfQogICAgICAgICAgICAgICAgICAgIHJlc3VsdC5zdWNjZXNzKHRydWUpCiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAic3RhcnRHdWFyZCIgLT4gewogICAgICAgICAgICAgICAgICAgIHByZWZzLmVkaXQoKQogICAgICAgICAgICAgICAgICAgICAgICAucHV0U3RyaW5nKCJwaW4iLCBjYWxsLmFyZ3VtZW50PFN0cmluZz4oInBpbiIpID86ICIxMjM0IikKICAgICAgICAgICAgICAgICAgICAgICAgLnB1dFN0cmluZygiYm90VG9rZW4iLCBjYWxsLmFyZ3VtZW50PFN0cmluZz4oImJvdFRva2VuIikgPzogIiIpCiAgICAgICAgICAgICAgICAgICAgICAgIC5wdXRJbnQoInJlbWFpbmluZ1NlY29uZHMiLCAoY2FsbC5hcmd1bWVudDxJbnQ+KCJtaW51dGVzIikgPzogMzApICogNjApCiAgICAgICAgICAgICAgICAgICAgICAgIC5wdXRCb29sZWFuKCJpc1J1bm5pbmciLCB0cnVlKS5wdXRCb29sZWFuKCJpc0xvY2tlZCIsIGZhbHNlKS5hcHBseSgpCiAgICAgICAgICAgICAgICAgICAgdmFsIHN2YyA9IEludGVudCh0aGlzLCBMb2NrT3ZlcmxheVNlcnZpY2U6OmNsYXNzLmphdmEpCiAgICAgICAgICAgICAgICAgICAgaWYgKEJ1aWxkLlZFUlNJT04uU0RLX0lOVCA+PSBCdWlsZC5WRVJTSU9OX0NPREVTJk8pIHN0YXJ0Rm9yZWdyb3VuZFNlcnZpY2Uoc3ZjKSBlbHNlIHN0YXJ0U2VydmljZShzdmMpCiAgICAgICAgICAgICAgICAgICAgcmVzdWx0LnN1Y2Nlc3ModHJ1ZSkKICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICJzdG9wR3VhcmQiIC0+IHsKICAgICAgICAgICAgICAgICAgICBwcmVmcy5lZGl0KCkucHV0Qm9vbGVhbigiaXNSdW5uaW5nIiwgZmFsc2UpLnB1dEJvb2xlYW4oImlzTG9ja2VkIiwgZmFsc2UpLmFwcGx5KCkKICAgICAgICAgICAgICAgICAgICBzdG9wU2VydmljZShJbnRlbnQodGhpcywgTG9ja092ZXJsYXlTZXJ2aWNlOjpjbGFzcy5qYXZhKSkKICAgICAgICAgICAgICAgICAgICByZXN1bHQuc3VjY2Vzcyh0cnVlKQogICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgImdldFN0YXR1cyIgLT4gcmVzdWx0LnN1Y2Nlc3MobWFwT2YoCiAgICAgICAgICAgICAgICAgICAgImlzUnVubmluZyIgdG8gcHJlZnMuZ2V0Qm9vbGVhbigiaXNSdW5uaW5nIiwgZmFsc2UpLAogICAgICAgICAgICAgICAgICAgICJpc0xvY2tlZCIgdG8gcHJlZnMuZ2V0Qm9vbGVhbigiaXNMb2NrZWQiLCBmYWxzZSksCiAgICAgICAgICAgICAgICAgICAgInJlbWFpbmluZ1NlY29uZHMiIHRvIHByZWZzLmdldEludCgicmVtYWluaW5nU2Vjb25kcyIsIDApLAogICAgICAgICAgICAgICAgICAgICJwaW4iIHRvIChwcmVmcy5nZXRTdHJpbmcoInBpbiIsICIxMjM0IikgPzogIjEyMzQiKSwKICAgICAgICAgICAgICAgICAgICAiYm90VG9rZW4iIHRvIChwcmVmcy5nZXRTdHJpbmcoImJvdFRva2VuIiwgIiIpID86ICIiKQogICAgICAgICAgICAgICAgKSkKICAgICAgICAgICAgICAgIGVsc2UgLT4gcmVzdWx0Lm5vdEltcGxlbWVudGVkKCkKICAgICAgICAgICAgfQogICAgICAgIH0KICAgIH0KfSIiIgpvcGVuKGYie3BrZ30vTWFpbkFjdGl2aXR5Lmt0IiwgInciKS53cml0ZShtYWluX2t0KQoKc3ZjX2t0ID0gIiIicGFja2FnZSBjb20uZXhhbXBsZS5zY3JlZW5fdGltZV9ndWFyZAppbXBvcnQgYW5kcm9pZC5hcHAuKgppbXBvcnQgYW5kcm9pZC5jb250ZW50LioKaW1wb3J0IGFuZHJvaWQuZ3JhcGhpY3MuKgppbXBvcnQgYW5kcm9pZC5vcy4qCmltcG9ydCBhbmRyb2lkLnByb3ZpZGVyLlNldHRpbmdzCmltcG9ydCBhbmRyb2lkLnZpZXcuKgppbXBvcnQgYW5kcm9pZC53aWRnZXQuKgppbXBvcnQgYW5kcm9pZHguY29yZS5hcHAuTm90aWZpY2F0aW9uQ29tcGF0CmltcG9ydCBvcmcuanNvbi5KU09OT2JqZWN0CmltcG9ydCBqYXZhLm5ldC4qCgpjbGFzcyBMb2NrT3ZlcmxheVNlcnZpY2UgOiBTZXJ2aWNlKCkgewogICAgcHJpdmF0ZSB2YWwgaGFuZGxlciA9IEhhbmRsZXIoTG9vcGVyLmdldE1haW5Mb29wZXIoKSkKICAgIHByaXZhdGUgdmFyIHdtOiBXaW5kb3dNYW5hZ2VyPyA9IG51bGwKICAgIHByaXZhdGUgdmFyIHZpZXc6IFZpZXc/ID0gbnVsbAogICAgQFZvbGF0aWxlIHByaXZhdGUgdmFyIGFjdGl2ZSA9IGZhbHNlCiAgICBwcml2YXRlIHZhciBwaW5JbnB1dCA9ICIiCiAgICBwcml2YXRlIHZhciBhZGRNaW5zID0gMzAKICAgIHByaXZhdGUgdmFyIHBpblR2OiBUZXh0Vmlldz8gPSBudWxsCiAgICBwcml2YXRlIHZhciBlcnJUdjogVGV4dFZpZXc/ID0gbnVsbAoKICAgIHByaXZhdGUgdmFsIHRpY2tlciA9IG9iamVjdCA6IFJ1bm5hYmxlIHsKICAgICAgICBvdmVycmlkZSBmdW4gcnVuKCkgewogICAgICAgICAgICBpZiAoIWFjdGl2ZSkgcmV0dXJuCiAgICAgICAgICAgIHZhbCBwcmVmcyA9IGdldFNoYXJlZFByZWZlcmVuY2VzKCJndWFyZF9wcmVmcyIsIENvbnRleHQuTU9ERV9QUklWQVRFKQogICAgICAgICAgICBpZiAoIXByZWZzLmdldEJvb2xlYW4oImlzUnVubmluZyIsIGZhbHNlKSkgeyBoaWRlT3ZlcmxheSgpOyBzdG9wU2VsZigpOyByZXR1cm4gfQogICAgICAgICAgICB2YWwgcG0gPSBnZXRTeXN0ZW1TZXJ2aWNlKENvbnRleHQuUE9XRVJfU0VSVklDRSkgYXMgUG93ZXJNYW5hZ2VyCiAgICAgICAgICAgIHZhciBsb2NrZWQgPSBwcmVmcy5nZXRCb29sZWFuKCJpc0xvY2tlZCIsIGZhbHNlKQogICAgICAgICAgICB2YXIgcmVtID0gcHJlZnMuZ2V0SW50KCJyZW1haW5pbmdTZWNvbmRzIiwgMCkKICAgICAgICAgICAgaWYgKCFsb2NrZWQgJiYgcG0uaXNJbnRlcmFjdGl2ZSkgewogICAgICAgICAgICAgICAgcmVtIC09IDEKICAgICAgICAgICAgICAgIGlmIChyZW0gPD0gMCkgeyByZW0gPSAwOyBsb2NrZWQgPSB0cnVlOyBwcmVmcy5lZGl0KCkucHV0Qm9vbGVhbigiaXNMb2NrZWQiLCB0cnVlKS5wdXRJbnQoInJlbWFpbmluZ1NlY29uZHMiLCAwKS5hcHBseSgpIH0KICAgICAgICAgICAgICAgIGVsc2UgeyBwcmVmcy5lZGl0KCkucHV0SW50KCJyZW1haW5pbmdTZWNvbmRzIiwgcmVtKS5hcHBseSgpIH0KICAgICAgICAgICAgfQogICAgICAgICAgICBpZiAobG9ja2VkKSBzaG93T3ZlcmxheSgpIGVsc2UgaGlkZU92ZXJsYXkoKQogICAgICAgICAgICBoYW5kbGVyLnBvc3REZWxheWVkKHRoaXMsIDEwMDApCiAgICAgICAgfQogICAgfQoKICAgIG92ZXJyaWRlIGZ1biBvbkNyZWF0ZSgpIHsKICAgICAgICBzdXBlci5vbkNyZWF0ZSgpOyBhY3RpdmUgPSB0cnVlCiAgICAgICAgd20gPSBnZXRTeXN0ZW1TZXJ2aWNlKENvbnRleHQuV0lORE9XX1NFUlZJQ0UpIGFzIFdpbmRvd01hbmFnZXIKICAgICAgICBpZiAoQnVpbGQuVkVSU0lPTi5TREtfSU5UID49IEJ1aWxkLlZFUlNJT05fQ09ERVMuTykgewogICAgICAgICAgICBnZXRTeXN0ZW1TZXJ2aWNlKE5vdGlmaWNhdGlvbk1hbmFnZXI6OmNsYXNzLmphdmEpLmNyZWF0ZU5vdGlmaWNhdGlvbkNoYW5uZWwoTm90aWZpY2F0aW9uQ2hhbm5lbCgiZ3VhcmRfY2giLCAiR3VhcmQiLCBOb3RpZmljYXRpb25NYW5hZ2VyLklNUE9SVEFOQ0VfTE9XKSkKICAgICAgICB9CiAgICAgICAgc3RhcnRGb3JlZ3JvdW5kKDEwMDEsIE5vdGlmaWNhdGlvbkNvbXBhdC5CdWlsZGVyKHRoaXMsICJndWFyZF9jaCIpLnNldENvbnRlbnRUaXRsZSgiUXVhbiBseSB0aG9pIGdpYW4iKS5zZXRTbWFsbEljb24oYW5kcm9pZC5SLmRyYXdhYmxlLmljX2xvY2tfaWRsZV9sb2NrKS5idWlsZCgpKQogICAgICAgIGhhbmRsZXIucG9zdCh0aWNrZXIpCiAgICAgICAgVGhyZWFkIHsKICAgICAgICAgICAgdmFsIGhvc3QgPSAiaHR0cHM6Ly9hcGkudGVsZWdyYW0ub3JnL2JvdCIKICAgICAgICAgICAgd2hpbGUgKGFjdGl2ZSkgewogICAgICAgICAgICAgICAgdHJ5IHsKICAgICAgICAgICAgICAgICAgICB2YWwgcHJlZnMgPSBnZXRTaGFyZWRQcmVmZXJlbmNlcygiZ3VhcmRfcHJlZnMiLCBDb250ZXh0Lk1PREVfUFJJVkFURSkKICAgICAgICAgICAgICAgICAgICB2YWwgdGsgPSBwcmVmcy5nZXRTdHJpbmcoImJvdFRva2VuIiwgIiIpID86ICIiCiAgICAgICAgICAgICAgICAgICAgaWYgKHRrLmlzTm90QmxhbmsoKSkgewogICAgICAgICAgICAgICAgICAgICAgICB2YWwgbGlkID0gcHJlZnMuZ2V0TG9uZygibGFzdFVwZGF0ZUlkIiwgMEwpCiAgICAgICAgICAgICAgICAgICAgICAgIHZhbCBqc29uID0gSlNPTk9iamVjdChVUkwoaG9zdCArIHRrICsgIi9nZXRVcGRhdGVzP29mZnNldD0iICsgKGxpZCArIDEpICsgIiZ0aW1lb3V0PTEiKS5yZWFkVGV4dCgpKQogICAgICAgICAgICAgICAgICAgICAgICBpZiAoanNvbi5vcHRCb29sZWFuKCJvayIpKSB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICB2YWwgYXJyID0ganNvbi5nZXRKU09OQXJyYXkoInJlc3VsdCIpCiAgICAgICAgICAgICAgICAgICAgICAgICAgICBmb3IgKGkgaW4gMCB1bnRpbCBhcnIubGVuZ3RoKCkpIHsKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICB2YWwgdSA9IGFyci5nZXRKU09OT2JqZWN0KGkpCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgcHJlZnMuZWRpdCgpLnB1dExvbmcoImxhc3RVcGRhdGVJZCIsIHUuZ2V0TG9uZygidXBkYXRlX2lkIikpLmFwcGx5KCkKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICB2YWwgbSA9IHUub3B0SlNPTk9iamVjdCgibWVzc2FnZSIpID86IGNvbnRpbnVlCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgdmFsIGNpZCA9IG0uZ2V0SlNPTk9iamVjdCgiY2hhdCIpLmdldExvbmcoImlkIikKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICB2YWwgdHh0ID0gbS5vcHRTdHJpbmcoInRleHQiLCAiIikudHJpbSgpCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgd2hlbiB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIHR4dC5zdGFydHNXaXRoKCIvdW5sb2NrIikgLT4gewogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgdmFsIG1pbnMgPSB0eHQuc3BsaXQoIiAiKS5nZXRPck51bGwoMSk/LnRvSW50T3JOdWxsKCkgPzogMzAKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIHByZWZzLmVkaXQoKS5wdXRCb29sZWFuKCJpc1J1bm5pbmciLCB0cnVlKS5wdXRCb29sZWFuKCJpc0xvY2tlZCIsIGZhbHNlKS5wdXRJbnQoInJlbWFpbmluZ1NlY29uZHMiLCBtaW5zICogNjApLmFwcGx5KCkKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIGhhbmRsZXIucG9zdCB7IGhpZGVPdmVybGF5KCkgfQogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgVVJMKGhvc3QgKyB0ayArICIvc2VuZE1lc3NhZ2U/Y2hhdF9pZD0iICsgY2lkICsgIiZ0ZXh0PSIgKyBVUkxFbmNvZGVyLmVuY29kZSgiRGEgbW8ga2hvYSArJG1pbnMgcGh1dCIsICJVVEYtOCIpKS5yZWFkVGV4dCgpCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgdHh0LnN0YXJ0c1dpdGgoIi9sb2NrIikgLT4gewogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgcHJlZnMuZWRpdCgpLnB1dEJvb2xlYW4oImlzUnVubmluZyIsIHRydWUpLnB1dEJvb2xlYW4oImlzTG9ja2VkIiwgdHJ1ZSkucHV0SW50KCJyZW1haW5pbmdTZWNvbmRzIiwgMCkuYXBwbHkoKQogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgaGFuZGxlci5wb3N0IHsgc2hvd092ZXJsYXkoKSB9CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBVUkwoaG9zdCArIHRrICsgIi9zZW5kTWVzc2FnZT9jaGF0X2lkPSIgKyBjaWQgKyAiJnRleHQ9IiArIFVSTEVuY29kZXIuZW5jb2RlKCJEYSBraG9hIG5nYXkhIiwgIlVURi04IikpLnJlYWRUZXh0KCkKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICB0eHQuc3RhcnRzV2l0aCgiL3N0YXR1cyIpIC0+IHsKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIHZhbCByID0gcHJlZnMuZ2V0SW50KCJyZW1haW5pbmdTZWNvbmRzIiwgMCkKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIFVSTChob3N0ICsgdGsgKyAiL3NlbmRNZXNzYWdlP2NoYXRfaWQ9IiArIGNpZCArICImdGV4dD0iICsgVVJMRW5jb2Rlci5lbmNvZGUoIkNvbiBsYWk6ICR7ci82MH1wICR7ciU2MH1zIiwgIlVURi04IikpLnJlYWRUZXh0KCkKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgIH0gY2F0Y2ggKF86IEV4Y2VwdGlvbikge30KICAgICAgICAgICAgICAgIHRyeSB7IFRocmVhZC5zbGVlcCgzNTAwKSB9IGNhdGNoIChfOiBFeGNlcHRpb24pIHsgYnJlYWsgfQogICAgICAgICAgICB9CiAgICAgICAgfS5zdGFydCgpCiAgICB9CgogICAgb3ZlcnJpZGUgZnVuIG9uU3RhcnRDb21tYW5kKGludGVudDogSW50ZW50PywgZmxhZ3M6IEludCwgc3RhcnRJZDogSW50KSA9IFNUQVJUX1NUSUNLWQogICAgb3ZlcnJpZGUgZnVuIG9uRGVzdHJveSgpIHsgYWN0aXZlID0gZmFsc2U7IGhhbmRsZXIucmVtb3ZlQ2FsbGJhY2tzKHRpY2tlcik7IGhpZGVPdmVybGF5KCk7IHN1cGVyLm9uRGVzdHJveSgpIH0KICAgIG92ZXJyaWRlIGZ1biBvbkJpbmQoaW50ZW50OiBJbnRlbnQ/KTogSUJpbmRlcj8gPSBudWxsCgogICAgcHJpdmF0ZSBmdW4gc2hvd092ZXJsYXkoKSB7CiAgICAgICAgaWYgKHZpZXcgIT0gbnVsbCB8fCAhU2V0dGluZ3MuY2FuRHJhd092ZXJsYXlzKHRoaXMpKSByZXR1cm4KICAgICAgICBwaW5JbnB1dCA9ICIiCiAgICAgICAgdmFsIHJvb3QgPSBvYmplY3QgOiBMaW5lYXJMYXlvdXQodGhpcykgeyBvdmVycmlkZSBmdW4gZGlzcGF0Y2hLZXlFdmVudChlOiBLZXlFdmVudCkgPSB0cnVlIH0uYXBwbHkgewogICAgICAgICAgICBvcmllbnRhdGlvbiA9IFZFUlRJQ0FMOyBncmF2aXR5ID0gR3Jhdml0eS5DRU5URVI7IHNldEJhY2tncm91bmRDb2xvcihDb2xvci5wYXJzZUNvbG9yKCIjRjIxMjEyMTIiKSk7IHNldFBhZGRpbmcoNDAsIDYwLCA0MCwgNjApCiAgICAgICAgfQogICAgICAgIHJvb3QuYWRkVmlldyhUZXh0Vmlldyh0aGlzKS5hcHBseSB7IHRleHQgPSAiSEVUIFRIT0kgR0lBTiBYRU0gRElFTiBUSE9BSSI7IHNldFRleHRDb2xvcihDb2xvci5SRUQpOyB0ZXh0U2l6ZSA9IDIyZjsgdHlwZWZhY2UgPSBUeXBlZmFjZS5ERUZBVUxUX0JPTEQ7IGdyYXZpdHkgPSBHcmF2aXR5LkNFTlRFUiB9KQogICAgICAgIHZhbCBkdXJCdG4gPSBCdXR0b24odGhpcykuYXBwbHkgewogICAgICAgICAgICB0ZXh0ID0gIkNhcCB0aGVtOiAkYWRkTWlucyBwaHV0IChCYW0gZGUgZG9pKSIKICAgICAgICAgICAgc2V0T25DbGlja0xpc3RlbmVyIHsgYWRkTWlucyA9IGlmIChhZGRNaW5zID09IDE1KSAzMCBlbHNlIGlmIChhZGRNaW5zID09IDMwKSA2MCBlbHNlIDE1OyB0ZXh0ID0gIkNhcCB0aGVtOiAkYWRkTWlucyBwaHV0IChCYW0gZGUgZG9pKSIgfQogICAgICAgIH0KICAgICAgICByb290LmFkZFZpZXcoZHVyQnRuKQogICAgICAgIHBpblR2ID0gVGV4dFZpZXcodGhpcykuYXBwbHkgeyB0ZXh0ID0gIi0tLS0iOyBzZXRUZXh0Q29sb3IoQ29sb3IuV0hJVEUpOyB0ZXh0U2l6ZSA9IDI4ZjsgZ3Jhdml0eSA9IEdyYXZpdHkuQ0VOVEVSIH0KICAgICAgICBlcnJUdiA9IFRleHRWaWV3KHRoaXMpLmFwcGx5IHsgdGV4dCA9ICIiOyBzZXRUZXh0Q29sb3IoQ29sb3IuWUVMTE9XKTsgdGV4dFNpemUgPSAxNGY7IGdyYXZpdHkgPSBHcmF2aXR5LkNFTlRFUiB9CiAgICAgICAgcm9vdC5hZGRWaWV3KHBpblR2KTsgcm9vdC5hZGRWaWV3KGVyclR2KQogICAgICAgIHZhbCBncmlkID0gR3JpZExheW91dCh0aGlzKS5hcHBseSB7IGNvbHVtbkNvdW50ID0gMyB9CiAgICAgICAgZm9yIChrIGluIGxpc3RPZigiMSIsIjIiLCIzIiwiNCIsIjUiLCI2IiwiNyIsIjgiLCI5IiwiWG9hIiwiMCIsIk1vIikpIHsKICAgICAgICAgICAgdmFsIGIgPSBCdXR0b24odGhpcykuYXBwbHkgewogICAgICAgICAgICAgICAgdGV4dCA9IGs7IHRleHRTaXplID0gMThmCiAgICAgICAgICAgICAgICBzZXRPbkNsaWNrTGlzdGVuZXIgewogICAgICAgICAgICAgICAgICAgIHZhbCByZWFsID0gZ2V0U2hhcmVkUHJlZmVyZW5jZXMoImd1YXJkX3ByZWZzIiwgQ29udGV4dC5NT0RFX1BSSVZBVEUpLmdldFN0cmluZygicGluIiwgIjEyMzQiKSA/OiAiMTIzNCIKICAgICAgICAgICAgICAgICAgICBlcnJUdj8udGV4dCA9ICIiCiAgICAgICAgICAgICAgICAgICAgaWYgKGsgPT0gIlhvYSIpIHsgcGluSW5wdXQgPSAiIjsgcGluVHY/LnRleHQgPSAiLS0tLSIgfQogICAgICAgICAgICAgICAgICAgIGVsc2UgaWYgKGsgPT0gIk1vIikgewogICAgICAgICAgICAgICAgICAgICAgICBpZiAocGluSW5wdXQgPT0gcmVhbCkgewogICAgICAgICAgICAgICAgICAgICAgICAgICAgZ2V0U2hhcmVkUHJlZmVyZW5jZXMoImd1YXJkX3ByZWZzIiwgQ29udGV4dC5NT0RFX1BSSVZBVEUpLmVkaXQoKS5wdXRCb29sZWFuKCJpc0xvY2tlZCIsIGZhbHNlKS5wdXRJbnQoInJlbWFpbmluZ1NlY29uZHMiLCBhZGRNaW5zICogNjApLmFwcGx5KCkKICAgICAgICAgICAgICAgICAgICAgICAgICAgIGhpZGVPdmVybGF5KCkKICAgICAgICAgICAgICAgICAgICAgICAgfSBlbHNlIHsgcGluSW5wdXQgPSAiIjsgcGluVHY/LnRleHQgPSAiLS0tLSI7IGVyclR2Py50ZXh0ID0gIlNhaSBtYSBQSU4hIiB9CiAgICAgICAgICAgICAgICAgICAgfSBlbHNlIGlmIChwaW5JbnB1dC5sZW5ndGggPCA4KSB7IHBpblJlc3VsdCA9IGs7IHBpblR2Py50ZXh0ID0gIioiLnJlcGVhdChwaW5JbnB1dC5sZW5ndGgpIH0KICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgfQogICAgICAgICAgICBncmlkLmFkZFZpZXcoYiwgR3JpZExheW91dC5MYXlvdXRQYXJhbXMoKS5hcHBseSB7IHdpZHRoID0gMjAwOyBoZWlnaHQgPSAxMzA7IHNldE1hcmdpbnMoOCwgOCwgOCwgOCkgfSkKICAgICAgICB9CiAgICAgICAgcm9vdC5hZGRWaWV3KGdyaWQpCiAgICAgICAgdmFsIGxwID0gV2luZG93TWFuYWdlci5MYXlvdXRQYXJhbXMoV2luZG93TWFuYWdlci5MYXlvdXRQYXJhbXMuTUFUQ0hfUEFSRU5ULCBXaW5kb3dNYW5hZ2VyLkxheW91dFBhcmFtcy5NQVRDSF9QQVJFTlQsCiAgICAgICAgICAgIGlmIChCdWlsZC5WRVJTSU9OLlNES19JTlQgPj0gQnVpbGQuVkVSU0lPTl9DT0RFUy5PKSBXaW5kb3dNYW5hZ2VyLkxheW91dFBhcmFtcy5UWVBFX0FQUExJQ0FUSU9OX09WRVJMQVkgZWxzZSBXaW5kb3dNYW5hZ2VyLkxheW91dFBhcmFtcy5UWVBFX1BIT05FLAogICAgICAgICAgICBXaW5kb3dNYW5hZ2VyLkxheW91dFBhcmFtcy5GTEFHX0xBWU9VVF9JTl9TQ1JFRU4gb3IgV2luZG93TWFuYWdlci5MYXlvdXRQYXJhbXMuRkxBR19LRUVQX1NDUkVFTl9PTiwgUGl4ZWxGb3JtYXQuT1BBUVVFKQogICAgICAgIHZpZXcgPSByb290OyB3bT8uYWRkVmlldyhyb290LCBscCkKICAgIH0KCiAgICBwcml2YXRlIGZ1biBoaWRlT3ZlcmxheSgpIHsKICAgICAgICB2YWwgdiA9IHZpZXcgPzogcmV0dXJuCiAgICAgICAgdHJ5IHsgd20/LnJlbW92ZVZpZXcodikgfSBjYXRjaCAoXzogRXhjZXB0aW9uKSB7fQogICAgICAgIHZpZXcgPSBudWxsCiAgICB9Cn0iIiIKb3BlbihmIntwa2d9L0xvY2tPdmVybGF5U2VydmljZS5rdCIsICJ3Iikud3JpdGUoc3ZjX2t0KQoKZyA9ICJhbmRyb2lkL2FwcC9idWlsZC5ncmFkbGUua3RzIgppZiBvcy5wYXRoLmV4aXN0cyhnKToKICAgIHR4dCA9IG9wZW4oZykucmVhZCgpLnJlcGxhY2UoIm1pblNkayA9IGZsdXR0ZXIubWluU2RrVmVyc2lvbiIsICJtaW5TZGsgPSAyMyIpCiAgICB0eHQgKz0gJ1xuYW5kcm9pZCB7XG4gICAgbGludCB7XG4gICAgICAgIGNoZWNrUmVsZWFzZUJ1aWxkcyA9IGZhbHNlXG4gICAgICAgIGFib3J0T25FcnJvciA9IGZhbHNlXG4gICAgfVxuICAgIGJ1aWxkVHlwZXMge1xuICAgICAgICBnZXRCeU5hbWUoInJlbGVhc2UiKSB7XG4gICAgICAgICAgICBpc01pbmlmeUVuYWJsZWQgPSBmYWxzZVxuICAgICAgICAgICAgaXNTaHJpbmtSZXNvdXJjZXMgPSBmYWxzZVxuICAgICAgICB9XG4gICAgfVxufVxuJwogICAgb3BlbihnLCAidyIpLndyaXRlKHR4dCkK"
-)
-exec(base64.b64decode(b64).decode("utf-8"))
+manifest = """<manifest xmlns:android="http://android.com">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <application android:label="Quan Ly Thoi Gian" android:name="${applicationName}" android:icon="@mipmap/ic_launcher">
+        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop" android:theme="@style/LaunchTheme" android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode" android:hardwareAccelerated="true" android:windowSoftInputMode="adjustResize">
+            <meta-data android:name="io.flutter.embedding.android.NormalTheme" android:resource="@style/NormalTheme" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+        <service android:name=".LockOverlayService" android:enabled="true" android:exported="false" android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Screen time lock" />
+        </service>
+        <meta-data android:name="flutterEmbedding" android:value="2" />
+    </application>
+</manifest>"""
+open("android/app/src/main/AndroidManifest.xml", "w").write(manifest)
+
+pkg = "android/app/src/main/kotlin/com/example/screen_time_guard"
+os.makedirs(pkg, exist_ok=True)
+
+main_kt = """package com.example.screen_time_guard
+import android.content.*
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
+
+class MainActivity : FlutterActivity() {
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.example.screen_time_guard/control").setMethodCallHandler { call, result ->
+            val prefs = getSharedPreferences("guard_prefs", Context.MODE_PRIVATE)
+            when (call.method) {
+                "checkOverlayPermission" -> result.success(Settings.canDrawOverlays(this))
+                "requestOverlayPermission" -> {
+                    startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+                    result.success(true)
+                }
+                "requestBatteryOptimization" -> {
+                    try { startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName"))) }
+                    catch (_: Exception) { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
+                    result.success(true)
+                }
+                "startGuard" -> {
+                    prefs.edit()
+                        .putString("pin", call.argument<String>("pin") ?: "1234")
+                        .putString("botToken", call.argument<String>("botToken") ?: "")
+                        .putInt("remainingSeconds", (call.argument<Int>("minutes") ?: 30) * 60)
+                        .putBoolean("isRunning", true).putBoolean("isLocked", false).apply()
+                    val svc = Intent(this, LockOverlayService::class.java)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(svc) else startService(svc)
+                    result.success(true)
+                }
+                "stopGuard" -> {
+                    prefs.edit().putBoolean("isRunning", false).putBoolean("isLocked", false).apply()
+                    stopService(Intent(this, LockOverlayService::class.java))
+                    result.success(true)
+                }
+                "getStatus" -> result.success(mapOf(
+                    "isRunning" to prefs.getBoolean("isRunning", false),
+                    "isLocked" to prefs.getBoolean("isLocked", false),
+                    "remainingSeconds" to prefs.getInt("remainingSeconds", 0),
+                    "pin" to (prefs.getString("pin", "1234") ?: "1234"),
+                    "botToken" to (prefs.getString("botToken", "") ?: "")
+                ))
+                else -> result.notImplemented()
+            }
+        }
+    }
+}"""
+open(f"{pkg}/MainActivity.kt", "w").write(main_kt)
+
+svc_kt = """package com.example.screen_time_guard
+import android.app.*
+import android.content.*
+import android.graphics.*
+import android.os.*
+import android.provider.Settings
+import android.view.*
+import android.widget.*
+import androidx.core.app.NotificationCompat
+import org.json.JSONObject
+import java.net.*
+
+class LockOverlayService : Service() {
+    private val handler = Handler(Looper.getMainLooper())
+    private var wm: WindowManager? = null
+    private var view: View? = null
+    @Volatile private var active = false
+    private var pinInput = ""
+    private var addMins = 30
+    private var pinTv: TextView? = null
+    private var errTv: TextView? = null
+
+    private val ticker = object : Runnable {
+        override fun run() {
+            if (!active) return
+            val prefs = getSharedPreferences("guard_prefs", Context.MODE_PRIVATE)
+            if (!prefs.getBoolean("isRunning", false)) { hideOverlay(); stopSelf(); return }
+            val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+            var locked = prefs.getBoolean("isLocked", false)
+            var rem = prefs.getInt("remainingSeconds", 0)
+            if (!locked && pm.isInteractive) {
+                rem -= 1
+                if (rem <= 0) { rem = 0; locked = true; prefs.edit().putBoolean("isLocked", true).putInt("remainingSeconds", 0).apply() }
+                else { prefs.edit().putInt("remainingSeconds", rem).apply() }
+            }
+            if (locked) showOverlay() else hideOverlay()
+            handler.postDelayed(this, 1000)
+        }
+    }
+
+    override fun onCreate() {
+        super.onCreate(); active = true
+        wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel("guard_ch", "Guard", NotificationManager.IMPORTANCE_LOW))
+        }
+        startForeground(1001, NotificationCompat.Builder(this, "guard_ch").setContentTitle("Quan ly thoi gian").setSmallIcon(android.R.drawable.ic_lock_idle_lock).build())
+        handler.post(ticker)
+        Thread {
+            val host = "https://telegram.org"
+            while (active) {
+                try {
+                    val prefs = getSharedPreferences("guard_prefs", Context.MODE_PRIVATE)
+                    val tk = prefs.getString("botToken", "") ?: ""
+                    if (tk.isNotBlank()) {
+                        val lid = prefs.getLong("lastUpdateId", 0L)
+                        val json = JSONObject(URL(host + tk + "/getUpdates?offset=" + (lid + 1) + "&timeout=1").readText())
+                        if (json.optBoolean("ok")) {
+                            val arr = json.getJSONArray("result")
+                            for (i in 0 until arr.length()) {
+                                val u = arr.getJSONObject(i)
+                                prefs.edit().putLong("lastUpdateId", u.getLong("update_id")).apply()
+                                val m = u.optJSONObject("message") ?: continue
+                                val cid = m.getJSONObject("chat").getLong("id")
+                                val txt = m.optString("text", "").trim()
+                                when {
+                                    txt.startsWith("/unlock") -> {
+                                        val mins = txt.split(" ").getOrNull(1)?.toIntOrNull() ?: 30
+                                        prefs.edit().putBoolean("isRunning", true).putBoolean("isLocked", false).putInt("remainingSeconds", mins * 60).apply()
+                                        handler.post { hideOverlay() }
+                                        URL(host + tk + "/sendMessage?chat_id=" + cid + "&text=" + URLEncoder.encode("Da mo khoa +$mins phut", "UTF-8")).readText()
+                                    }
+                                    txt.startsWith("/lock") -> {
+                                        prefs.edit().putBoolean("isRunning", true).putBoolean("isLocked", true).putInt("remainingSeconds", 0).apply()
+                                        handler.post { showOverlay() }
+                                        URL(host + tk + "/sendMessage?chat_id=" + cid + "&text=" + URLEncoder.encode("Da khoa ngay!", "UTF-8")).readText()
+                                    }
+                                    txt.startsWith("/status") -> {
+                                        val r = prefs.getInt("remainingSeconds", 0)
+                                        URL(host + tk + "/sendMessage?chat_id=" + cid + "&text=" + URLEncoder.encode("Con lai: ${r/60}p ${r%60}s", "UTF-8")).readText()
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } catch (_: Exception) {}
+                try { Thread.sleep(3500) } catch (_: Exception) { break }
+            }
+        }.start()
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int) = START_STICKY
+override fun onDestroy() { active = false; handler.removeCallbacks(ticker); hideOverlay(); super.onDestroy() }
+override fun onBind(intent: Intent?): IBinder? = null
+private fun showOverlay() {
+if (view != null || !Settings.canDrawOverlays(this)) return
+pinInput = ""
+val root = object : LinearLayout(this) { override fun dispatchKeyEvent(e: KeyEvent) = true }.apply {
+orientation = VERTICAL; gravity = Gravity.CENTER; setBackgroundColor(Color.parseColor("#F2121212")); setPadding(40, 60, 40, 60)
+}
+root.addView(TextView(this).apply { text = "HET THOI GIAN XEM DIEN THOAI"; setTextColor(Color.RED); textSize = 22f; typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER })
+val durBtn = Button(this).apply {
+text = "Cap them: $addMins phut (Bam de doi)"
+setOnClickListener { addMins = if (addMins == 15) 30 else if (addMins == 30) 60 else 15; text = "Cap them: $addMins phut (Bam de doi)" }
+}
+root.addView(durBtn)
+pinTv = TextView(this).apply { text = "----"; setTextColor(Color.WHITE); textSize = 28f; gravity = Gravity.CENTER }
+errTv = TextView(this).apply { text = ""; setTextColor(Color.YELLOW); textSize = 14f; gravity = Gravity.CENTER }
+root.addView(pinTv); root.addView(errTv)
+val grid = GridLayout(this).apply { columnCount = 3 }
+for (k in listOf("1","2","3","4","5","6","7","8","9","Xoa","0","Mo")) {
+val b = Button(this).apply {
+text = k; textSize = 18f
+setOnClickListener {
+val real = getSharedPreferences("guard_prefs", Context.MODE_PRIVATE).getString("pin", "1234") ?: "1234"
+errTv?.text = ""
+if (k == "Xoa") { pinInput = ""; pinTv?.text = "----" }
+else if (k == "Mo") {
+if (pinInput == real) {
+getSharedPreferences("guard_prefs", Context.MODE_PRIVATE).edit().putBoolean("isLocked", false).putInt("remainingSeconds", addMins * 60).apply()
+hideOverlay()
+} else { pinInput = ""; pinTv?.text = "----"; errTv?.text = "Sai ma PIN!" }
+} else if (pinInput.length < 8) { pinInput += k; pinTv?.text = "*".repeat(pinInput.length) }
+}
+}
+grid.addView(b, GridLayout.LayoutParams().apply { width = 200; height = 130; setMargins(8, 8, 8, 8) })
+}
+root.addView(grid)
+val lp = WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
+if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else WindowManager.LayoutParams.TYPE_PHONE,
+WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON, PixelFormat.OPAQUE)
+view = root; wm?.addView(root, lp)
+}
+private fun hideOverlay() {
+val v = view ?: return
+try { wm?.removeView(v) } catch (_: Exception) {}
+view = null
+}
+}"""
+open(f"{pkg}/LockOverlayService.kt", "w").write(svc_kt)
+g = "android/app/build.gradle.kts"
+if os.path.exists(g):
+txt = open(g).read().replace("minSdk = flutter.minSdkVersion", "minSdk = 23")
+txt += '\nandroid {\n    lint {\n        checkReleaseBuilds = false\n        abortOnError = false\n    }\n    buildTypes {\n        getByName("release") {\n            isMinifyEnabled = false\n            isShrinkResources = false\n        }\n    }\n}\n'
+open(g, "w").write(txt)
