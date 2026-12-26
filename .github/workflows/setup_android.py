@@ -210,8 +210,8 @@ URL(host + tk + "/sendMessage?chat_id=" + cid + "&text=" + URLEncoder.encode("Co
 }
 }
 }
-} catch (: Exception) {}
-try { Thread.sleep(3500) } catch (: Exception) { break }
+} catch (_: Exception) {}
+try { Thread.sleep(3500) } catch (_: Exception) { break }
 }
 }.start()
 }
